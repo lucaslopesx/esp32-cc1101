@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RF Signal Capture</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>RF Signal Capture</h1>
+        <div id="status-badge" class="status-badge">Ready</div>
+    </header>
+
+    <main>
+        <!-- Capture Section -->
+        <section class="card" id="capture-section">
+            <h2>Capture Signal</h2>
+            <div id="capture-controls">
+                <button id="btn-capture" class="btn btn-primary btn-large">
+                    Start Capture
+                </button>
+            </div>
+            <div id="capture-status" class="hidden">
+                <div class="status-line">
+                    <span>Pulses:</span>
+                    <span id="pulse-count">0</span>
+                </div>
+                <div class="status-line">
+                    <span>Duration:</span>
+                    <span id="capture-duration">0s</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Save Dialog -->
+        <section class="card hidden" id="save-section">
+            <h2>Save Signal</h2>
+            <p>Captured <span id="captured-pulses">0</span> pulses</p>
+            <div class="form-group">
+                <label for="signal-name">Signal Name:</label>
+                <input type="text" id="signal-name" placeholder="e.g., Front Gate">
+            </div>
+            <div class="button-row">
+                <button id="btn-save" class="btn btn-primary">Save</button>
+                <button id="btn-discard" class="btn btn-secondary">Discard</button>
+            </div>
+        </section>
+
+        <!-- Signals List -->
+        <section class="card" id="signals-section">
+            <h2>Stored Signals</h2>
+            <div id="signals-list">
+                <p class="empty-message">No signals stored yet</p>
+            </div>
+        </section>
+
+        <!-- System Info -->
+        <section class="card" id="system-section">
+            <h2>System Info</h2>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="info-label">Frequency:</span>
+                    <span id="info-frequency">433.92 MHz</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Signals:</span>
+                    <span id="info-signals">0</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Storage:</span>
+                    <span id="info-storage">-</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
