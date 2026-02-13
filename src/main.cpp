@@ -54,6 +54,55 @@ void printStatus() {
     Serial.println(wifiManager.getIP());
 }
 
+bool resolveSignalId(const String& token, String& outId) {
+    String key = token;
+    key.trim();
+    if (key.length() == 0) {
+        return false;
+    }
+
+    std::vector<SignalInfo> signals = signalStorage.listSignals();
+
+    for (const auto& sig : signals) {
+        if (sig.id.equalsIgnoreCase(key)) {
+            outId = sig.id;
+            return true;
+        }
+    }
+
+    if (key.startsWith("sig_")) {
+        String suffix = key.substring(4);
+        bool numeric = suffix.length() > 0;
+        for (size_t i = 0; i < suffix.length(); i++) {
+            if (!isDigit(suffix[i])) {
+                numeric = false;
+                break;
+            }
+        }
+
+        if (numeric) {
+            int idNum = suffix.toInt();
+            char normalized[16];
+            snprintf(normalized, sizeof(normalized), "sig_%03d", idNum);
+            for (const auto& sig : signals) {
+                if (sig.id.equalsIgnoreCase(normalized)) {
+                    outId = sig.id;
+                    return true;
+                }
+            }
+        }
+    }
+
+    for (const auto& sig : signals) {
+        if (sig.name.equalsIgnoreCase(key)) {
+            outId = sig.id;
+            return true;
+        }
+    }
+
+    return false;
+}
+
 void handleReplayCommand(const String& command) {
     String args = command.substring(7);
     args.trim();
@@ -63,17 +112,33 @@ void handleReplayCommand(const String& command) {
         return;
     }
 
-    int split = args.indexOf(' ');
-    String id = args;
+    int split = args.lastIndexOf(' ');
+    String target = args;
     int reps = REPLAY_REPETITIONS;
-    if (split > 0) {
-        id = args.substring(0, split);
+    if (split > 0 && split < static_cast<int>(args.length() - 1)) {
         String repsText = args.substring(split + 1);
         repsText.trim();
-        int parsed = repsText.toInt();
-        if (parsed >= 1 && parsed <= 10) {
-            reps = parsed;
+        bool numeric = repsText.length() > 0;
+        for (size_t i = 0; i < repsText.length(); i++) {
+            if (!isDigit(repsText[i])) {
+                numeric = false;
+                break;
+            }
         }
+        if (numeric) {
+            int parsed = repsText.toInt();
+            if (parsed >= 1 && parsed <= 10) {
+                reps = parsed;
+                target = args.substring(0, split);
+                target.trim();
+            }
+        }
+    }
+
+    String id;
+    if (!resolveSignalId(target, id)) {
+        Serial.println("Signal not found (use list and replay <id>)");
+        return;
     }
 
     Signal signal;
@@ -150,14 +215,18 @@ void handleSerialCommand(String command) {
                 Serial.print(" | freq: ");
                 Serial.println(sig.frequency);
             }
+            Serial.println("Tip: replay <id> [reps] or replay <name> [reps]");
         }
     } else if (command.startsWith("replay ")) {
         handleReplayCommand(command);
     } else if (command.startsWith("delete ")) {
-        String id = command.substring(7);
-        id.trim();
-        if (id.length() == 0) {
-            Serial.println("Usage: delete <id>");
+        String token = command.substring(7);
+        token.trim();
+        String id;
+        if (token.length() == 0) {
+            Serial.println("Usage: delete <id|name>");
+        } else if (!resolveSignalId(token, id)) {
+            Serial.println("Signal not found");
         } else if (signalStorage.deleteSignal(id)) {
             Serial.println("Deleted");
         } else {
